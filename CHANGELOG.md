@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+
 ### Security
 - Replace the unmaintained `chrono` crate with `time` for certificate expiry parsing, resolving
   RUSTSEC-2026-0543.
