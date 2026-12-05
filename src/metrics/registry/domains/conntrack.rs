@@ -4,7 +4,7 @@
 //! Connection tracking metrics domain.
 
 use crate::metrics::labels::{ConntrackLabels, RouterLabels};
-use crate::mikrotik::ConnectionTrackingStats;
+use crate::mikrotik::{ConnectionTrackingStats, FetchState};
 use dashmap::DashMap;
 use prometheus_client::metrics::family::Family;
 use prometheus_client::metrics::gauge::Gauge;
@@ -67,15 +67,14 @@ impl ConntrackDomain {
         &self,
         router_name: &str,
         connection_tracking: &[ConnectionTrackingStats],
-        conntrack_ok: bool,
-        conntrack_complete_ok: bool,
+        state: FetchState,
     ) {
         let started_at = Instant::now();
         let router_labels = RouterLabels {
             router: router_name.into(),
         };
 
-        if !conntrack_ok {
+        if !state.any_ok() {
             tracing::debug!(router = %router_name, "Skipping conntrack metric update due to partial collection");
             self.update_duration_seconds
                 .get_or_create(&router_labels)
@@ -98,7 +97,7 @@ impl ConntrackDomain {
 
         let mut prev_map_entry = self.prev.entry(router_name.into()).or_default();
         let prev_labels = prev_map_entry.value_mut();
-        if !conntrack_complete_ok {
+        if !state.complete() {
             for labels in prev_labels.iter() {
                 candidates
                     .entry((

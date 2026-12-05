@@ -38,6 +38,19 @@ pub(crate) fn counter_delta(current: u64, previous: u64) -> u64 {
     }
 }
 
+/// Whether a snapshot applies counter values or only establishes a baseline.
+#[derive(Clone, Copy)]
+pub(crate) enum CounterUpdateMode {
+    Apply,
+    BaselineOnly,
+}
+
+impl CounterUpdateMode {
+    pub(crate) fn apply_counters(self) -> bool {
+        matches!(self, Self::Apply)
+    }
+}
+
 #[derive(Clone)]
 pub struct MetricsRegistry {
     registry: Arc<Mutex<Registry>>,

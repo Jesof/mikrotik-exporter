@@ -4,6 +4,8 @@
 //! Firewall metrics domain.
 
 use crate::metrics::labels::{FirewallRuleInfoLabels, FirewallRuleLabels};
+use crate::metrics::registry::CounterUpdateMode;
+use crate::mikrotik::FetchState;
 use crate::mikrotik::FirewallRuleStats;
 use dashmap::DashMap;
 use prometheus_client::metrics::counter::Counter;
@@ -71,19 +73,18 @@ impl FirewallDomain {
         }
     }
 
-    #[allow(clippy::fn_params_excessive_bools)]
     pub(crate) fn update(
         &self,
         router_name: &str,
         firewall_rules: &[FirewallRuleStats],
-        firewall_ok: bool,
-        firewall_complete_ok: bool,
-        apply_counters: bool,
+        state: FetchState,
+        counter_mode: CounterUpdateMode,
     ) {
-        if !firewall_ok {
+        if !state.any_ok() {
             tracing::debug!(router = %router_name, "Skipping firewall metric update due to partial collection");
             return;
         }
+        let apply_counters = counter_mode.apply_counters();
 
         // Seed cumulative counters on the first usable collection of this
         // domain, not on the first snapshot of the router: a router whose first
@@ -153,7 +154,7 @@ impl FirewallDomain {
             .entry(router_name.into())
             .or_default();
         let prev_labels = prev_rules_entry.value_mut();
-        if !firewall_complete_ok {
+        if !state.complete() {
             for labels in prev_labels.iter() {
                 current_firewall_rules.insert(labels.clone());
                 self.rule_last_seen.insert(labels.clone(), now);
@@ -198,7 +199,7 @@ impl FirewallDomain {
         }
         let mut prev_info_entry = self.prev_rule_info.entry(router_name.into()).or_default();
         let prev_map = prev_info_entry.value_mut();
-        if !firewall_complete_ok {
+        if !state.complete() {
             for (labels, info_labels) in prev_map.iter() {
                 if current_firewall_rules.contains(labels) {
                     current_firewall_info

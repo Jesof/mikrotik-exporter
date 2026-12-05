@@ -139,6 +139,16 @@ impl CollectionStatus {
     const WIREGUARD_COMPLETE_OK: u16 = 1 << 10;
     const CERTIFICATES_COMPLETE_OK: u16 = 1 << 11;
 
+    fn state(&self, ok: u16, complete: u16) -> FetchState {
+        if self.bits & complete != 0 {
+            FetchState::Complete
+        } else if self.bits & ok != 0 {
+            FetchState::Partial
+        } else {
+            FetchState::Failed
+        }
+    }
+
     #[must_use]
     pub fn from_group_results(results: [bool; 4]) -> Self {
         let [
@@ -199,43 +209,59 @@ impl CollectionStatus {
         Self { bits }
     }
 
+    pub(crate) fn system_interfaces_state(&self) -> FetchState {
+        self.state(Self::SYSTEM_INTERFACES_OK, Self::SYSTEM_COMPLETE_OK)
+    }
+
+    pub(crate) fn conntrack_state(&self) -> FetchState {
+        self.state(Self::CONNTRACK_OK, Self::CONNTRACK_COMPLETE_OK)
+    }
+
+    pub(crate) fn wireguard_state(&self) -> FetchState {
+        self.state(Self::WIREGUARD_OK, Self::WIREGUARD_COMPLETE_OK)
+    }
+
+    pub(crate) fn certificates_state(&self) -> FetchState {
+        self.state(Self::CERTIFICATES_OK, Self::CERTIFICATES_COMPLETE_OK)
+    }
+
+    pub(crate) fn firewall_state(&self) -> FetchState {
+        self.state(Self::FIREWALL_OK, Self::FIREWALL_COMPLETE_OK)
+    }
+
     #[must_use]
     pub fn system_interfaces_ok(&self) -> bool {
-        self.bits & Self::SYSTEM_INTERFACES_OK != 0
+        self.system_interfaces_state().any_ok()
     }
 
     #[must_use]
     pub fn conntrack_ok(&self) -> bool {
-        self.bits & Self::CONNTRACK_OK != 0
+        self.conntrack_state().any_ok()
     }
 
     #[must_use]
     pub fn conntrack_complete_ok(&self) -> bool {
-        self.bits & Self::CONNTRACK_COMPLETE_OK != 0
+        self.conntrack_state().complete()
     }
 
     #[must_use]
     pub fn wireguard_ok(&self) -> bool {
-        self.bits & Self::WIREGUARD_OK != 0
+        self.wireguard_state().any_ok()
     }
 
     #[must_use]
     pub fn certificates_ok(&self) -> bool {
-        self.bits & Self::CERTIFICATES_OK != 0
-    }
-
-    pub(crate) fn certificates_complete_ok(&self) -> bool {
-        self.bits & Self::CERTIFICATES_COMPLETE_OK != 0
+        self.certificates_state().any_ok()
     }
 
     #[must_use]
     pub fn firewall_ok(&self) -> bool {
-        self.bits & Self::FIREWALL_OK != 0
+        self.firewall_state().any_ok()
     }
 
     #[must_use]
     pub fn firewall_complete_ok(&self) -> bool {
-        self.bits & Self::FIREWALL_COMPLETE_OK != 0
+        self.firewall_state().complete()
     }
 
     #[must_use]
@@ -246,36 +272,12 @@ impl CollectionStatus {
     }
 
     pub(crate) fn group_states(&self) -> [(&'static str, FetchState); 5] {
-        let state = |ok, complete| {
-            if self.bits & complete != 0 {
-                FetchState::Complete
-            } else if self.bits & ok != 0 {
-                FetchState::Partial
-            } else {
-                FetchState::Failed
-            }
-        };
         [
-            (
-                "system_interfaces",
-                state(Self::SYSTEM_INTERFACES_OK, Self::SYSTEM_COMPLETE_OK),
-            ),
-            (
-                "conntrack",
-                state(Self::CONNTRACK_OK, Self::CONNTRACK_COMPLETE_OK),
-            ),
-            (
-                "wireguard",
-                state(Self::WIREGUARD_OK, Self::WIREGUARD_COMPLETE_OK),
-            ),
-            (
-                "certificates",
-                state(Self::CERTIFICATES_OK, Self::CERTIFICATES_COMPLETE_OK),
-            ),
-            (
-                "firewall",
-                state(Self::FIREWALL_OK, Self::FIREWALL_COMPLETE_OK),
-            ),
+            ("system_interfaces", self.system_interfaces_state()),
+            ("conntrack", self.conntrack_state()),
+            ("wireguard", self.wireguard_state()),
+            ("certificates", self.certificates_state()),
+            ("firewall", self.firewall_state()),
         ]
     }
 }
