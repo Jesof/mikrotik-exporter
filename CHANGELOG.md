@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - Replace the unmaintained `chrono` crate with `time` for certificate expiry parsing, resolving
   RUSTSEC-2026-0543.
+- Update pinned Alpine runtime packages to BusyBox 1.37.0-r32 and OpenSSL 3.5.10-r0, including
+  fixes for CVE-2026-140044, CVE-2026-107494, and CVE-2026-124709.
 
 ### Changed
 - Rust 1.100.0 is now the MSRV and pinned compiler (was 1.99.0).
