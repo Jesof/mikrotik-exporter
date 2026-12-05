@@ -71,8 +71,8 @@ jobs:
           manifest = tomllib.loads(pathlib.Path("Cargo.toml").read_text())
           toolchain = tomllib.loads(pathlib.Path("rust-toolchain.toml").read_text())
           assert manifest["package"]["version"] == sys.argv[1][1:], "Tag/Cargo version mismatch"
-          assert manifest["package"]["rust-version"] == "1.100.0", "MSRV mismatch"
-          assert toolchain["toolchain"]["channel"] == "1.100.0", "Toolchain mismatch"
+          assert manifest["package"]["rust-version"] == "1.100.1", "MSRV mismatch"
+          assert toolchain["toolchain"]["channel"] == "1.100.1", "Toolchain mismatch"
           PY
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
@@ -140,8 +140,9 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin "$SOURCE_SHA"
           git checkout --detach "$SOURCE_SHA"
-      - uses: dtolnay/rust-toolchain@d5e4d57b030548f435d0befec15ff413a2c60eff # 1.100.0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # toolchain 1.100.1
         with:
+          toolchain: 1.100.1
           targets: ${{ matrix.target }}
       - name: Build release binary
         shell: bash

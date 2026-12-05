@@ -15,10 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fixes for CVE-2026-140044, CVE-2026-107494, and CVE-2026-124709.
 
 ### Changed
-- Rust 1.100.0 is now the MSRV and pinned compiler (was 1.99.0).
+- Rust 1.100.1 is now the MSRV and pinned compiler (was 1.100.0).
 
 ### Breaking Migration
-- **MSRV:** building from source now requires Rust 1.100.0.
+- **MSRV:** building from source now requires Rust 1.100.1.
 
 ## [0.6.1] - 2026-10-21
 
