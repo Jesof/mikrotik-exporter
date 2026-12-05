@@ -4,7 +4,8 @@
 //! Interface metrics domain.
 
 use crate::metrics::labels::{InterfaceInfoLabels, InterfaceLabels};
-use crate::mikrotik::InterfaceStats;
+use crate::metrics::registry::CounterUpdateMode;
+use crate::mikrotik::{FetchState, InterfaceStats};
 use dashmap::DashMap;
 use prometheus_client::metrics::counter::Counter;
 use prometheus_client::metrics::family::Family;
@@ -111,8 +112,14 @@ impl InterfaceDomain {
         &self,
         router_name: &str,
         interfaces: &[InterfaceStats],
-        apply_counters: bool,
+        state: FetchState,
+        counter_mode: CounterUpdateMode,
     ) {
+        if !state.any_ok() {
+            return;
+        }
+        let apply_counters = counter_mode.apply_counters();
+
         // Seed cumulative counters on the first counters-applying update for
         // this domain. Interfaces share the system/interfaces group, which
         // fails the whole router, so in practice this is the first snapshot,

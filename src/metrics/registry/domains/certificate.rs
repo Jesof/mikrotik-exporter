@@ -4,7 +4,7 @@
 //! Certificate metrics domain.
 
 use crate::metrics::labels::CertificateLabels;
-use crate::mikrotik::CertificateStats;
+use crate::mikrotik::{CertificateStats, FetchState};
 use dashmap::DashMap;
 use prometheus_client::metrics::family::Family;
 use prometheus_client::metrics::gauge::Gauge;
@@ -40,8 +40,12 @@ impl CertificateDomain {
         &self,
         router_name: &str,
         certificate_stats: &[CertificateStats],
-        complete: bool,
+        state: FetchState,
     ) {
+        if !state.any_ok() {
+            return;
+        }
+
         let mut current_certificates = HashSet::new();
         let now = Instant::now();
 
@@ -61,7 +65,7 @@ impl CertificateDomain {
 
         let mut prev_certs_entry = self.prev.entry(router_name.into()).or_default();
         let prev_labels = prev_certs_entry.value_mut();
-        if complete {
+        if state.complete() {
             for stale in prev_labels.difference(&current_certificates) {
                 self.days_until_expiry.remove(stale);
                 self.last_seen.remove(stale);
