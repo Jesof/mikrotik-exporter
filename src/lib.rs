@@ -10,11 +10,11 @@
 //!
 //! ## Installation
 //!
-//! To use the published 0.5 line, add it to your `Cargo.toml`:
+//! To use the published 0.6 line, add it to your `Cargo.toml`:
 //!
 //! ```toml
 //! [dependencies]
-//! mikrotik-exporter = "0.5"
+//! mikrotik-exporter = "0.6"
 //! ```
 //!
 //! Documentation built from the current checkout may include unreleased changes. The collector
