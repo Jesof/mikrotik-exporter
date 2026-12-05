@@ -84,7 +84,7 @@ dashmap = "6.2.1"
 
 [dev-dependencies]
 tokio = { version = "1.54.0", features = ["test-util"] }
-rcgen = { version = "0.14.10", default-features = false, features = ["ring", "pem"] }
+rcgen = { version = "0.14.11", default-features = false, features = ["ring", "pem"] }
 tempfile = "3.27.0"
 tower = { version = "0.5.3", features = ["util"] }
 http-body-util = "0.1.5"
