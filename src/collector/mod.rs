@@ -24,6 +24,8 @@ use crate::mikrotik::ConnectionPool;
 use crate::prelude::{AppError, Result};
 
 const STALE_LABEL_TTL: Duration = Duration::from_mins(30);
+const DYNAMIC_LABEL_CLEANUP_INTERVAL_MULTIPLIER: u64 = 20;
+const MAX_DYNAMIC_LABEL_CLEANUP_INTERVAL: Duration = Duration::from_mins(15);
 
 #[must_use]
 /// Starts the supervised metrics collection loop.
@@ -71,8 +73,9 @@ pub fn start_collection_loop(
             .collect();
         let mut pending = active_routers.clone();
         let mut cycle_start = Instant::now();
-        let mut cleanup_tick =
-            tokio::time::interval(Duration::from_secs(config.collection_interval_secs * 20));
+        let mut cleanup_tick = tokio::time::interval(dynamic_label_cleanup_interval(
+            config.collection_interval_secs,
+        ));
         cleanup_tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
         let result = loop {
             tokio::select! {
@@ -107,6 +110,13 @@ pub fn start_collection_loop(
     })
 }
 
+fn dynamic_label_cleanup_interval(collection_interval_secs: u64) -> Duration {
+    Duration::from_secs(
+        collection_interval_secs.saturating_mul(DYNAMIC_LABEL_CLEANUP_INTERVAL_MULTIPLIER),
+    )
+    .min(MAX_DYNAMIC_LABEL_CLEANUP_INTERVAL)
+}
+
 async fn run_schedule<F, Fut>(period: Duration, mut collect: F)
 where
     F: FnMut() -> Fut,
@@ -124,6 +134,15 @@ where
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[test]
+    fn test_dynamic_label_cleanup_interval_is_capped() {
+        assert_eq!(dynamic_label_cleanup_interval(30), Duration::from_mins(10));
+        assert_eq!(
+            dynamic_label_cleanup_interval(86_400),
+            MAX_DYNAMIC_LABEL_CLEANUP_INTERVAL
+        );
+    }
 
     #[tokio::test(start_paused = true)]
     async fn test_slow_router_does_not_block_other_schedules() {

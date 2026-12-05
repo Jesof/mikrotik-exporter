@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Rust 1.100.1 is now the MSRV and pinned compiler (was 1.100.0).
 
+### Fixed
+- Cap the dynamic-label cleanup schedule at 15 minutes so long collection intervals do not defer
+  sweeps for days.
+
 ### Breaking Migration
 - **MSRV:** building from source now requires Rust 1.100.1.
 
